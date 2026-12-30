@@ -280,13 +280,15 @@ input:focus,select:focus,textarea:focus{border-color:var(--fg)}
       <div id="boxVideo" class="hide" style="margin-top:10px">
         <div class="row">
           <input class="grow" id="inpVideo" type="url" placeholder="视频直链 https://….mp4 / .webm">
+          <input id="inpVideoName" style="width:96px" type="text" placeholder="名称（可空）">
           <button class="btn sm" id="btnApplyVideo">应用</button>
+          <button class="btn sm" id="btnFavVideo">收藏</button>
         </div>
         <div class="row" style="margin-top:8px">
           <input class="grow" id="fileVideo" type="file" accept="video/mp4,video/webm">
         </div>
-        <div class="tip">本地视频会存进浏览器（IndexedDB），几十 MB 也没问题，只在这台电脑生效。</div>
-        <div class="tip"><b>想把小红车的动态壁纸变成这里的动态壁纸</b>：小红车下载的作品在 <b>steamapps\workshop\content\431960\&lt;作品ID&gt;\</b>，里面的 .pkg 用 7-Zip 打开，视频类壁纸能取出 mp4，选成本地视频即可。工坊网页端只给静态截图，拿不到动态本体。</div>
+        <div class="tip">本地视频会存进浏览器（IndexedDB），几十 MB 也没问题，只在这台电脑生效；在线直链则换浏览器也能用。</div>
+        <div class="tip"><b>小红车动态壁纸</b>：本机 Wallpaper Engine 的视频型作品在 <b>steamapps\workshop\content\431960\&lt;作品ID&gt;\</b>，里面就是 mp4/webm，直接拿来上传成在线直链即可；工坊网页端只有静态截图，拿不到动态本体。</div>
         <div class="list" id="vdList"></div>
       </div>
 
@@ -403,6 +405,7 @@ var DEF={
   clock:true,
   light:false,
   weList:[],       // 小红车收藏 [{url,name}]
+  vdFav:[],        // 我收藏的在线视频壁纸 [{name,url}]
   quick:[
     {name:"淘宝", url:"https://www.taobao.com"},
     {name:"酷安", url:"https://www.coolapk.com"},
@@ -894,6 +897,19 @@ function renderVdList(){
     };
     d.appendChild(nm); d.appendChild(del); box.appendChild(d);
   }
+  // 我收藏的视频（在线直链）
+  (S.vdFav||[]).forEach(function(v,idx){
+    var d=document.createElement("div"); d.className="item";
+    var nm=document.createElement("div"); nm.className="nm"; nm.textContent=(v.name||"视频")+" · 在线";
+    var st=document.createElement("button"); st.className="btn sm"; st.textContent="设为壁纸";
+    st.onclick=function(){
+      S.wall="video"; S.videoUrl=v.url; S.videoName=v.name||""; save();
+      syncWallSelect(); setVideoWall(v.url,"已设为动态壁纸");
+    };
+    var del=document.createElement("button"); del.className="del"; del.textContent="×";
+    del.onclick=function(){ S.vdFav.splice(idx,1); save(); renderVdList(); };
+    d.appendChild(nm); d.appendChild(st); d.appendChild(del); box.appendChild(d);
+  });
   VIDEO_DEMO.forEach(function(v){
     var d=document.createElement("div"); d.className="item";
     var nm=document.createElement("div"); nm.className="nm"; nm.textContent=v.name;
@@ -1089,7 +1105,7 @@ function renderLinkList(){
 }
 
 /* ---------- 配置码（跨浏览器带走设置） ---------- */
-var CFG_KEYS=["engine","custom","wall","direct","videoUrl","videoName","dim","blur","rotate","auto","motion","links","clock","light","weList","quick"];
+var CFG_KEYS=["engine","custom","wall","direct","videoUrl","videoName","dim","blur","rotate","auto","motion","links","clock","light","weList","vdFav","quick"];
 
 function cfgData(){
   var o={v:1};
@@ -1211,8 +1227,21 @@ $("fileLocal").onchange=function(e){ pickLocal(e.target.files && e.target.files[
 $("btnApplyVideo").onclick=function(){
   var u=$("inpVideo").value.trim();
   if(!u){ toast("先粘视频地址"); return; }
+  var nm=$("inpVideoName").value.trim();
   S.wall="video"; S.videoUrl=u; S.videoName=""; save();
-  syncWallSelect(); setVideoWall(u,"已应用视频壁纸");
+  syncWallSelect(); setVideoWall(u,"已应用视频壁纸" + (nm?("："+nm):""));
+  $("inpVideoName").value="";
+};
+
+$("btnFavVideo").onclick=function(){
+  var u=$("inpVideo").value.trim();
+  if(!u){ toast("先粘视频地址"); return; }
+  var nm=$("inpVideoName").value.trim() || ("视频 " + ((S.vdFav||[]).length+1));
+  S.vdFav=S.vdFav||[];
+  if(S.vdFav.some(function(v){ return v.url===u; })){ toast("已经在收藏里了"); return; }
+  S.vdFav.push({name:nm, url:u}); save(); renderVdList();
+  $("inpVideoName").value="";
+  toast("已收藏："+nm);
 };
 $("fileVideo").onchange=function(e){ pickVideo(e.target.files && e.target.files[0]); };
 
