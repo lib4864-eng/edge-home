@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>主页</title>
+<style>
+:root{
+  --bg:#0f1115;
+  --fg:#f4f6fb;
+  --muted:rgba(244,246,251,.62);
+  --field:rgba(255,255,255,.12);
+  --field-b:rgba(255,255,255,.2);
+  --panel:rgba(18,20,26,.86);
+  --chip:rgba(255,255,255,.1);
+  --chip-on:rgba(255,255,255,.92);
+  --chip-on-fg:#111318;
+  --shadow:0 12px 40px rgba(0,0,0,.42);
+  --dim:.45;
+  --blur:7px;
+}
+html[data-theme="light"]{
+  --bg:#eef1f6;
+  --fg:#16181d;
+  --muted:rgba(22,24,29,.6);
+  --field:rgba(255,255,255,.72);
+  --field-b:rgba(22,24,29,.14);
+  --panel:rgba(252,253,255,.92);
+  --chip:rgba(22,24,29,.07);
+  --chip-on:rgba(22,24,29,.9);
+  --chip-on-fg:#f7f8fb;
+  --shadow:0 12px 40px rgba(20,30,60,.14);
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  font:15px/1.5 -apple-system,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+  color:var(--fg);background:var(--bg);overflow:hidden;
+}
+#bg{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .6s ease;z-index:0}
+#bgv{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .6s ease;z-index:0;pointer-events:none;background:#000}
+#bg.motion{animation:kenburns 60s ease-in-out infinite;transform-origin:center}
+@keyframes kenburns{
+  0%{transform:scale(1.06) translate3d(0,0,0)}
+  50%{transform:scale(1.14) translate3d(-1.4%,-1%,0)}
+  100%{transform:scale(1.06) translate3d(0,0,0)}
+}
+#veil{position:fixed;inset:0;z-index:1;pointer-events:none;
+  background:linear-gradient(180deg,rgba(0,0,0,.18),rgba(0,0,0,.02) 35%,rgba(0,0,0,.34));
+  opacity:var(--dim);backdrop-filter:blur(var(--blur));-webkit-backdrop-filter:blur(var(--blur))}
+#dimLayer{position:fixed;inset:0;z-index:1;pointer-events:none;background:#000;opacity:0;transition:opacity .4s}
+html[data-theme="light"] #dimLayer{background:#fff}
+
+.wrap{position:relative;z-index:2;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 24px 8vh}
+
+/* 顶栏 */
+.top{position:fixed;top:0;left:0;right:0;z-index:3;display:flex;justify-content:space-between;align-items:center;padding:16px 20px;gap:12px}
+.clock{display:flex;align-items:baseline;gap:10px;text-shadow:0 1px 12px rgba(0,0,0,.35)}
+.clock .t{font-size:22px;font-weight:600;letter-spacing:.5px}
+.clock .d{font-size:13px;color:var(--muted)}
+html[data-theme="light"] .clock{text-shadow:0 1px 10px rgba(255,255,255,.6)}
+.acts{display:flex;gap:8px}
+.icon-btn{width:38px;height:38px;border-radius:12px;border:1px solid var(--field-b);background:var(--field);
+  color:var(--fg);cursor:pointer;display:grid;place-items:center;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);transition:.18s}
+.icon-btn:hover{transform:translateY(-1px);border-color:var(--fg)}
+.icon-btn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7}
+
+/* 搜索 */
+.search{width:min(680px,92vw);position:relative}
+.field{display:flex;align-items:center;gap:10px;height:56px;padding:0 16px;border-radius:16px;
+  background:var(--field);border:1px solid var(--field-b);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  box-shadow:var(--shadow);transition:.2s}
+.field:focus-within{border-color:rgba(255,255,255,.6);background:rgba(255,255,255,.18)}
+html[data-theme="light"] .field:focus-within{background:rgba(255,255,255,.9)}
+.field svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;opacity:.7;flex:0 0 auto}
+#q{flex:1;min-width:0;height:100%;border:0;outline:0;background:transparent;color:var(--fg);font-size:16px}
+#q::placeholder{color:var(--muted)}
+.kbd{font-size:11px;color:var(--muted);border:1px solid var(--field-b);border-radius:6px;padding:2px 6px;flex:0 0 auto}
+
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;justify-content:center}
+.chip{border:1px solid var(--field-b);background:var(--chip);color:var(--fg);border-radius:999px;
+  padding:6px 13px;font-size:13px;cursor:pointer;transition:.16s;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.chip:hover{transform:translateY(-1px)}
+.chip.on{background:var(--chip-on);color:var(--chip-on-fg);border-color:transparent;font-weight:600}
+
+.links{display:flex;gap:14px;margin-top:26px;flex-wrap:wrap;justify-content:center}
+.link{display:flex;flex-direction:column;align-items:center;gap:6px;text-decoration:none;color:var(--fg);width:64px}
+.link .dot{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;font-size:17px;font-weight:700;
+  background:var(--field);border:1px solid var(--field-b);backdrop-filter:blur(12px)}
+.link:hover .dot{border-color:var(--fg)}
+.link span{font-size:11px;color:var(--muted);max-width:68px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* 设置面板 */
+.scrim{position:fixed;inset:0;z-index:8;background:rgba(0,0,0,.36);opacity:0;pointer-events:none;transition:.24s}
+.scrim.show{opacity:1;pointer-events:auto}
+.panel{position:fixed;top:0;right:0;bottom:0;width:min(400px,92vw);z-index:9;background:var(--panel);
+  border-left:1px solid var(--field-b);backdrop-filter:blur(26px);-webkit-backdrop-filter:blur(26px);
+  transform:translateX(102%);transition:transform .28s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column}
+.panel.show{transform:none}
+.p-head{display:flex;align-items:center;justify-content:space-between;padding:18px 20px;border-bottom:1px solid var(--field-b)}
+.p-head h2{margin:0;font-size:15px;font-weight:600}
+.p-body{flex:1;overflow:auto;padding:16px 20px 26px}
+.p-body::-webkit-scrollbar{width:8px}
+.p-body::-webkit-scrollbar-thumb{background:var(--field-b);border-radius:8px}
+.sec{margin-bottom:24px}
+.sec>label,.sec>h3{margin:0 0 10px;font-size:12px;letter-spacing:.6px;text-transform:uppercase;color:var(--muted);font-weight:600}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+input[type=text],input[type=url],select,textarea{width:100%;background:var(--field);border:1px solid var(--field-b);
+  color:var(--fg);border-radius:10px;padding:9px 11px;font-size:13px;outline:0;font-family:inherit}
+select{appearance:none}
+input:focus,select:focus,textarea:focus{border-color:var(--fg)}
+.btn{border:1px solid var(--field-b);background:var(--field);color:var(--fg);border-radius:10px;padding:8px 13px;
+  font-size:13px;cursor:pointer;transition:.16s}
+.btn:hover{border-color:var(--fg)}
+.btn.pri{background:var(--chip-on);color:var(--chip-on-fg);border-color:transparent;font-weight:600}
+.btn.sm{padding:5px 9px;font-size:12px}
+.grow{flex:1;min-width:120px}
+.slider{display:flex;align-items:center;gap:10px}
+.slider input[type=range]{flex:1;accent-color:#6aa2ff}
+.slider .v{width:42px;text-align:right;font-size:12px;color:var(--muted)}
+.switch{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px dashed var(--field-b)}
+.switch span{font-size:13px}
+.toggle{width:42px;height:24px;border-radius:999px;background:var(--field-b);position:relative;cursor:pointer;flex:0 0 auto;border:0;transition:.2s}
+.toggle::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--fg);transition:.2s}
+.toggle.on{background:#5b8def}
+.toggle.on::after{left:21px;background:#fff}
+.tip{font-size:12px;color:var(--muted);line-height:1.6;margin-top:8px}
+.list{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.item{display:flex;align-items:center;gap:9px;padding:7px 9px;border:1px solid var(--field-b);border-radius:10px;background:var(--field)}
+.item .thumb{width:46px;height:28px;border-radius:6px;object-fit:cover;background:#222;flex:0 0 auto}
+.item .nm{flex:1;min-width:0;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
+.item .del{border:0;background:transparent;color:var(--muted);cursor:pointer;font-size:16px;line-height:1}
+.item .del:hover{color:#ff6b6b}
+.toast{position:fixed;left:50%;bottom:34px;transform:translate(-50%,20px);z-index:20;background:var(--panel);
+  border:1px solid var(--field-b);color:var(--fg);padding:10px 16px;border-radius:11px;font-size:13px;
+  opacity:0;pointer-events:none;transition:.24s;box-shadow:var(--shadow);max-width:88vw}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<img id="bg" alt="">
+<video id="bgv" muted loop playsinline preload="auto"></video>
+<div id="veil"></div>
+<div id="dimLayer"></div>
+
+<div class="top">
+  <div class="clock" id="clock"><span class="t">00:00</span><span class="d"></span></div>
+  <div class="acts">
+    <button class="icon-btn" id="btnTheme" title="切换主题" aria-label="切换主题">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.2M12 19.2v2.2M4.6 12H2.4M21.6 12h-2.2M6.8 6.8 5.3 5.3M17.2 17.2l1.5 1.5M17.2 6.8l1.5-1.5M6.8 17.2l-1.5 1.5"/></svg>
+    </button>
+    <button class="icon-btn" id="btnSet" title="设置" aria-label="设置">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1A1.6 1.6 0 0 0 9 19.4a1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.6 1.6 0 0 0 4.6 9a1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg>
+    </button>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="search">
+    <div class="field">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16.6 16.6 21 21"/></svg>
+      <input id="q" type="text" placeholder="搜索，或输入网址" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <span class="kbd">/</span>
+    </div>
+  </div>
+  <div class="chips" id="chips"></div>
+  <div class="links" id="links"></div>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<div class="panel" id="panel">
+  <div class="p-head">
+    <h2>设置</h2>
+    <button class="icon-btn" id="btnClose" aria-label="关闭">
+      <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <div class="p-body">
+
+    <div class="sec">
+      <label>搜索引擎</label>
+      <select id="selEngine"></select>
+      <div class="tip">已内置 Google / Bing / DuckDuckGo / Brave / Yandex / Startpage / Ecosia / Mojeek / SearXNG；不含百度和 360。</div>
+      <div class="row" style="margin-top:10px">
+        <input class="grow" id="cusName" type="text" placeholder="自定义名称，如 我的 SearXNG">
+        <input class="grow" id="cusUrl" type="url" placeholder="https://xxx/search?q={q}">
+        <button class="btn sm" id="btnAddEngine">添加</button>
+      </div>
+      <div class="tip">用 <b>{q}</b> 代表关键词位置。</div>
+    </div>
+
+    <div class="sec">
+      <label>壁纸来源</label>
+      <select id="selWall"></select>
+      <div class="tip" id="wallTip"></div>
+
+      <div id="boxUrl" class="hide" style="margin-top:10px">
+        <div class="row">
+          <input class="grow" id="inpUrl" type="url" placeholder="图片直链 https://…jpg">
+          <button class="btn sm" id="btnApplyUrl">应用</button>
+        </div>
+      </div>
+
+      <div id="boxLocal" class="hide" style="margin-top:10px">
+        <div class="row">
+          <input class="grow" id="fileLocal" type="file" accept="image/*">
+        </div>
+        <div class="tip">图片会压缩后存在本机浏览器里，只在这台电脑生效。</div>
+      </div>
+
+      <div id="boxWe" class="hide" style="margin-top:10px">
+        <div class="row">
+          <input class="grow" id="inpWe" type="text" placeholder="小红车工坊链接或作品 ID，如 2365089297">
+          <button class="btn sm" id="btnWe">抓取壁纸</button>
+          <button class="btn sm hide" id="btnOpenWe">打开工坊页取大图</button>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <input class="grow" id="inpPv" type="url" placeholder="或直接粘贴预览图直链">
+          <button class="btn sm" id="btnPv">加入收藏</button>
+        </div>
+        <div class="tip">小红车（Wallpaper Engine）工坊页不能跨域直读，这里走公开元数据接口抓它的预览图，并去掉缩放参数取原图；个别作品作者只上传了小预览图，这时点「打开工坊页取大图」，右键作品页里的大截图 →「复制图片地址」粘到上面那栏即可。</div>
+        <div class="list" id="weList"></div>
+      </div>
+
+      <div id="boxVideo" class="hide" style="margin-top:10px">
+        <div class="row">
+          <input class="grow" id="inpVideo" type="url" placeholder="视频直链 https://….mp4 / .webm">
+          <button class="btn sm" id="btnApplyVideo">应用</button>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <input class="grow" id="fileVideo" type="file" accept="video/mp4,video/webm">
+        </div>
+        <div class="tip">本地视频会存进浏览器（IndexedDB），几十 MB 也没问题，只在这台电脑生效。</div>
+        <div class="tip"><b>想把小红车的动态壁纸变成这里的动态壁纸</b>：小红车下载的作品在 <b>steamapps\workshop\content\431960\&lt;作品ID&gt;\</b>，里面的 .pkg 用 7-Zip 打开，视频类壁纸能取出 mp4，选成本地视频即可。工坊网页端只给静态截图，拿不到动态本体。</div>
+        <div class="list" id="vdList"></div>
+      </div>
+
+      <div class="switch" style="margin-top:14px">
+        <span>每次打开随机换一张</span>
+        <button class="toggle" id="tgRotate"></button>
+      </div>
+      <div class="switch">
+        <span>定时轮播（每分钟）</span>
+        <button class="toggle" id="tgAuto"></button>
+      </div>
+      <div class="switch">
+        <span>静态图缓慢缩放（微动效）</span>
+        <button class="toggle" id="tgMotion"></button>
+      </div>
+
+      <div style="margin-top:16px">
+        <label style="font-size:12px;color:var(--muted)">遮罩深浅</label>
+        <div class="slider"><input type="range" id="rgDim" min="0" max="90" step="1"><span class="v" id="vDim"></span></div>
+      </div>
+      <div>
+        <label style="font-size:12px;color:var(--muted)">背景模糊</label>
+        <div class="slider"><input type="range" id="rgBlur" min="0" max="24" step="1"><span class="v" id="vBlur"></span></div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <label>常用站点</label>
+      <div class="switch">
+        <span>显示快捷入口</span>
+        <button class="toggle" id="tgLinks"></button>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <input id="lkName" class="grow" type="text" placeholder="名称，如 淘宝">
+        <input id="lkUrl" class="grow" type="url" placeholder="https://…">
+        <button class="btn sm" id="btnAddLink">添加</button>
+      </div>
+      <div class="list" id="linkList"></div>
+    </div>
+
+    <div class="sec">
+      <label>显示</label>
+      <div class="switch"><span>显示时钟</span><button class="toggle" id="tgClock"></button></div>
+      <div class="switch"><span>主题</span><button class="toggle" id="tgLight"></button></div>
+    </div>
+
+    <div class="sec">
+      <div class="row">
+        <button class="btn" id="btnReset">恢复默认</button>
+      </div>
+      <div class="tip">设置只保存在本机浏览器，换电脑不跟随。</div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+"use strict";
+
+var KEY="edgehome.v1";
+
+var ENGINES=[
+  {id:"google",   name:"Google",      url:"https://www.google.com/search?q={q}"},
+  {id:"bing",     name:"Bing",        url:"https://www.bing.com/search?q={q}"},
+  {id:"ddg",      name:"DuckDuckGo",  url:"https://duckduckgo.com/?q={q}"},
+  {id:"brave",    name:"Brave",       url:"https://search.brave.com/search?q={q}"},
+  {id:"yandex",   name:"Yandex",      url:"https://yandex.com/search/?text={q}"},
+  {id:"startpage",name:"Startpage",   url:"https://www.startpage.com/sp/search?query={q}"},
+  {id:"ecosia",   name:"Ecosia",      url:"https://www.ecosia.org/search?q={q}"},
+  {id:"mojeek",   name:"Mojeek",      url:"https://www.mojeek.com/search?q={q}"},
+  {id:"searx",    name:"SearXNG",     url:"https://searx.be/search?q={q}"},
+  {id:"wiki",     name:"维基百科",     url:"https://zh.wikipedia.org/w/index.php?search={q}"}
+];
+
+var WALLS=[
+  {id:"video",  name:"动态视频（在线 / 本地）", tip:"真正的动态壁纸：贴 mp4/webm 直链，或从本机选一段视频循环播放。"},
+  {id:"we",     name:"小红车·Wallpaper Engine（静态）", tip:"从创意工坊作品抓预览图，或粘贴预览图直链收藏，随时轮换。"},
+  {id:"picsum", name:"随机风景（Picsum）", tip:"公共图库，每次取一张随机照片，国内可直连。"},
+  {id:"bing",   name:"必应每日一图",       tip:"每天一张编辑精选；接口不通时会自动改用其他源。"},
+  {id:"url",    name:"图片 / 动图直链",     tip:"粘贴任意图片地址（jpg/png/webp，gif/webp 动图也会动）。"},
+  {id:"local",  name:"本地图片",           tip:"从本机选一张，压缩后存在浏览器里。"},
+  {id:"none",   name:"纯色 / 不设壁纸",     tip:"用渐变底色，最轻量。"}
+];
+
+var DEF={
+  engine:"google",
+  custom:[],
+  wall:"picsum",
+  direct:"",
+  videoUrl:"",
+  videoName:"",
+  dim:45, blur:7,
+  rotate:true,
+  auto:false,
+  motion:true,
+  links:true,
+  clock:true,
+  light:false,
+  weList:[],       // 小红车收藏 [{url,name}]
+  quick:[
+    {name:"淘宝", url:"https://www.taobao.com"},
+    {name:"酷安", url:"https://www.coolapk.com"},
+    {name:"GitHub", url:"https://github.com"},
+    {name:"B站", url:"https://www.bilibili.com"},
+    {name:"YouTube", url:"https://www.youtube.com"},
+    {name:"知乎", url:"https://www.zhihu.com"}
+  ]
+};
+
+// 可直接用的免费动态示例（已实测可访问）
+var VIDEO_DEMO=[
+  {name:"示例 1 · Pexels 1920×1080", url:"https://videos.pexels.com/video-files/4173415/4173415-hd_1920_1080_30fps.mp4"},
+  {name:"示例 2 · Pixabay 动态", url:"https://cdn.pixabay.com/video/2020/05/25/40130-424930032_large.mp4"}
+];
+
+function load(){
+  try{
+    var raw=localStorage.getItem(KEY);
+    if(!raw) return JSON.parse(JSON.stringify(DEF));
+    var o=JSON.parse(raw);
+    var out=JSON.parse(JSON.stringify(DEF));
+    for(var k in o){ if(o[k]!==undefined) out[k]=o[k]; }
+    return out;
+  }catch(e){ return JSON.parse(JSON.stringify(DEF)); }
+}
+var S=load();
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){ toast("本机存储写满，壁纸可能没保存"); } }
+
+var $=function(id){ return document.getElementById(id); };
+var toastTimer=null;
+function toast(msg){
+  var el=$("toast"); el.textContent=msg; el.classList.add("show");
+  clearTimeout(toastTimer); toastTimer=setTimeout(function(){ el.classList.remove("show"); },2400);
+}
+
+/* ---------- 主题 ---------- */
+function applyTheme(){
+  document.documentElement.setAttribute("data-theme", S.light ? "light" : "dark");
+}
+function applyLook(){
+  document.documentElement.style.setProperty("--dim", (S.dim/100).toFixed(2));
+  document.documentElement.style.setProperty("--blur", S.blur+"px");
+  $("rgDim").value=S.dim; $("vDim").textContent=S.dim+"%";
+  $("rgBlur").value=S.blur; $("vBlur").textContent=S.blur+"px";
+}
+
+/* ---------- 时钟 ---------- */
+var WD=["星期日","星期一","星期二","星期三","星期四","星期五","星期六"];
+function tickClock(){
+  var d=new Date();
+  var hh=("0"+d.getHours()).slice(-2), mm=("0"+d.getMinutes()).slice(-2);
+  var t=$("clock").querySelector(".t"), dd=$("clock").querySelector(".d");
+  t.textContent=hh+":"+mm;
+  dd.textContent=(d.getMonth()+1)+"月"+d.getDate()+"日 "+WD[d.getDay()];
+}
+
+/* ---------- 搜索引擎 ---------- */
+function allEngines(){ return ENGINES.concat(S.custom||[]); }
+function curEngine(){
+  var list=allEngines();
+  for(var i=0;i<list.length;i++){ if(list[i].id===S.engine) return list[i]; }
+  return ENGINES[0];
+}
+function renderChips(){
+  var box=$("chips"); box.innerHTML="";
+  var list=allEngines();
+  list.forEach(function(e){
+    var b=document.createElement("button");
+    b.className="chip"+(e.id===curEngine().id?" on":"");
+    b.textContent=e.name;
+    b.onclick=function(){ S.engine=e.id; save(); renderChips(); $("selEngine").value=e.id; $("q").focus(); };
+    box.appendChild(b);
+  });
+}
+function renderEngineSelect(){
+  var sel=$("selEngine"); sel.innerHTML="";
+  allEngines().forEach(function(e){
+    var o=document.createElement("option"); o.value=e.id; o.textContent=e.name; sel.appendChild(o);
+  });
+  sel.value=curEngine().id;
+}
+
+function looksLikeUrl(s){
+  return /^(https?:\/\/|www\.)\S+$/i.test(s) || /^[\w.\-]+\.(com|cn|net|org|io|app|me|dev|tv|xyz|top|site|link|gg|co)\b/i.test(s);
+}
+function goSearch(){
+  var v=$("q").value.trim();
+  if(!v) return;
+  var url;
+  if(looksLikeUrl(v)){
+    url = /^https?:\/\//i.test(v) ? v : ("https://" + v.replace(/^www\./i,"www."));
+  }else{
+    url = curEngine().url.replace("{q}", encodeURIComponent(v));
+  }
+  location.href=url;
+}
+
+/* ---------- 快捷入口 ---------- */
+function renderLinks(){
+  var box=$("links"); box.innerHTML="";
+  if(!S.links){ box.classList.add("hide"); return; }
+  box.classList.remove("hide");
+  (S.quick||[]).forEach(function(l){
+    var a=document.createElement("a");
+    a.className="link"; a.href=l.url; a.title=l.url;
+    var d=document.createElement("div");
+    d.className="dot"; d.textContent=(l.name||"?").slice(0,1);
+    var s=document.createElement("span"); s.textContent=l.name;
+    a.appendChild(d); a.appendChild(s); box.appendChild(a);
+  });
+}
+
+/* ---------- 壁纸 ---------- */
+var bgEl=$("bg"), bgvEl=$("bgv"), curWallUrl="", curKind="";
+function stopVideo(){
+  try{ bgvEl.pause(); }catch(e){}
+  bgvEl.style.opacity=0;
+}
+function applyMotion(){
+  var on = !!S.motion && curKind==="img";
+  bgEl.classList.toggle("motion", on);
+}
+function setWallpaper(url,label,alts){
+  if(!url){
+    stopVideo(); curKind="";
+    bgEl.style.opacity=0;
+    document.body.style.background="linear-gradient(160deg,#161a22,#0d1015 60%,#1a1418)";
+    if(S.light) document.body.style.background="linear-gradient(160deg,#eef2f8,#dfe6f1 60%,#f3eef2)";
+    return;
+  }
+  document.body.style.background="";
+  var queue=[url].concat(alts||[]);
+  queue=queue.filter(function(v,i,a){ return v && a.indexOf(v)===i; });
+  function attempt(){
+    var u=queue.shift();
+    if(!u){ toast("这张图片没加载出来，保留当前壁纸"); return; }
+    var probe=new Image();
+    probe.onload=function(){
+      stopVideo();
+      bgEl.src=u; bgEl.style.opacity=1; curWallUrl=u; curKind="img"; applyMotion(); applyLook();
+      if(probe.naturalWidth && probe.naturalWidth<1200 && S.wall==="we"){
+        toast("源图只有 "+probe.naturalWidth+"px 宽（作者传的就是小图），点「打开工坊页取大图」复制截图地址");
+      }else if(label){ toast(label); }
+    };
+    probe.onerror=attempt;
+    probe.src=u;
+  }
+  attempt();
+}
+
+function setVideoWall(url,label){
+  if(!url){ toast("先给一个视频地址或选一段本地视频"); return; }
+  document.body.style.background="";
+  bgEl.style.opacity=0; bgEl.classList.remove("motion");
+  curKind="video"; curWallUrl=url;
+  // 视频上再叠毛玻璃太耗显卡，动态壁纸时先关掉背景模糊
+  document.documentElement.style.setProperty("--blur","0px");
+  bgvEl.src=url;
+  bgvEl.style.opacity=1;
+  var p=bgvEl.play();
+  if(p && p.catch){ p.catch(function(){ /* 等用户点一下页面再播 */ }); }
+  if(label) toast(label);
+}
+
+function rand(n){ return Math.floor(Math.random()*n); }
+
+function picsumUrl(){
+  return "https://picsum.photos/1920/1080?random="+(Date.now()+"").slice(-5);
+}
+var BING_MIRRORS=[
+  "https://api.dujin.org/bing/1920.php",
+  "https://bing.imgake.cn/api/bing?size=1920",
+  "https://api.btstu.cn/sjbz/api.php?lx=bzmeinv&format=images"
+];
+function tryBing(i){
+  if(i>=BING_MIRRORS.length){ setWallpaper(picsumUrl(),"必应源没通，已换成随机图"); return; }
+  var base=BING_MIRRORS[i];
+  var sep=base.indexOf("?")>=0 ? "&" : "?";
+  var url=base+sep+"t="+Date.now();
+  var probe=new Image();
+  probe.onload=function(){ bgEl.src=url; bgEl.style.opacity=1; curWallUrl=url; };
+  probe.onerror=function(){ tryBing(i+1); };
+  probe.src=url;
+}
+
+function pickWe(){
+  var list=S.weList||[];
+  if(!list.length) return null;
+  return list[rand(list.length)];
+}
+
+function loadWallpaper(force){
+  if(S.wall==="none"){ setWallpaper(""); return; }
+  if(S.wall==="video"){
+    if(S.videoUrl){ setVideoWall(S.videoUrl); return; }
+    getLocalVideo().then(function(blobUrl){
+      if(blobUrl){ setVideoWall(blobUrl); }
+      else { setWallpaper(picsumUrl()); toast("还没有动态视频，先用随机图"); }
+    });
+    return;
+  }
+  if(S.wall==="url"){ setWallpaper(S.direct || ""); return; }
+  if(S.wall==="we"){
+    var it=pickWe();
+    if(!it){ setWallpaper(""); toast("还没有收藏的小红车壁纸，先去设置里加一张"); return; }
+    setWallpaper(it.url, "", it.alt?[it.alt]:[]); return;
+  }
+  if(S.wall==="local"){
+    var lu=localStorage.getItem(KEY+".local");
+    if(!lu){ setWallpaper(picsumUrl()); toast("还没选本地图片，先用随机图"); return; }
+    setWallpaper(lu); return;
+  }
+  if(S.wall==="bing"){
+    tryBing(0);
+    return;
+  }
+  setWallpaper(picsumUrl());
+}
+
+/* ---------- 本地图片（压缩后存 localStorage） ---------- */
+function pickLocal(file){
+  if(!file) return;
+  var fr=new FileReader();
+  fr.onload=function(){
+    var img=new Image();
+    img.onload=function(){
+      var maxW=2400, w=img.width, h=img.height;
+      if(w>maxW){ h=Math.round(h*maxW/w); w=maxW; }
+      var cv=document.createElement("canvas"); cv.width=w; cv.height=h;
+      cv.getContext("2d").drawImage(img,0,0,w,h);
+      var data=cv.toDataURL("image/jpeg",0.82);
+      try{ localStorage.setItem(KEY+".local", data); }
+      catch(e){ toast("图片太大存不下，换张小一点的"); return; }
+      S.wall="local"; save(); syncWallSelect(); setWallpaper(data,"本地壁纸已保存");
+    };
+    img.src=fr.result;
+  };
+  fr.readAsDataURL(file);
+}
+
+/* ---------- 本地视频（IndexedDB，可存几十 MB） ---------- */
+var IDB_NAME="edgehome", IDB_STORE="files", idbPromise=null, localVideoUrl="";
+function idb(){
+  if(idbPromise) return idbPromise;
+  idbPromise=new Promise(function(res,rej){
+    var r=indexedDB.open(IDB_NAME,1);
+    r.onupgradeneeded=function(){ if(!r.result.objectStoreNames.contains(IDB_STORE)) r.result.createObjectStore(IDB_STORE); };
+    r.onsuccess=function(){ res(r.result); };
+    r.onerror=function(){ rej(r.error); };
+  });
+  return idbPromise;
+}
+function idbPut(key,val){
+  return idb().then(function(db){
+    return new Promise(function(res,rej){
+      var tx=db.transaction(IDB_STORE,"readwrite");
+      tx.objectStore(IDB_STORE).put(val,key);
+      tx.oncomplete=function(){ res(); }; tx.onerror=function(){ rej(tx.error); };
+    });
+  });
+}
+function idbGet(key){
+  return idb().then(function(db){
+    return new Promise(function(res,rej){
+      var tx=db.transaction(IDB_STORE,"readonly");
+      var rq=tx.objectStore(IDB_STORE).get(key);
+      rq.onsuccess=function(){ res(rq.result || null); }; rq.onerror=function(){ rej(rq.error); };
+    });
+  });
+}
+function idbDel(key){
+  return idb().then(function(db){
+    return new Promise(function(res,rej){
+      var tx=db.transaction(IDB_STORE,"readwrite");
+      tx.objectStore(IDB_STORE).delete(key);
+      tx.oncomplete=function(){ res(); }; tx.onerror=function(){ rej(tx.error); };
+    });
+  });
+}
+function getLocalVideo(){
+  if(localVideoUrl) return Promise.resolve(localVideoUrl);
+  return idbGet("video").then(function(b){
+    if(!b) return "";
+    localVideoUrl=URL.createObjectURL(b);
+    return localVideoUrl;
+  }).catch(function(){ return ""; });
+}
+function pickVideo(file){
+  if(!file) return;
+  toast("正在保存视频…");
+  idbPut("video", file).then(function(){
+    if(localVideoUrl) URL.revokeObjectURL(localVideoUrl);
+    localVideoUrl=URL.createObjectURL(file);
+    S.wall="video"; S.videoUrl=""; S.videoName=file.name; save();
+    syncWallSelect(); setVideoWall(localVideoUrl,"本地视频已设为壁纸");
+  }).catch(function(){ toast("视频没存下，换小一点的，或改用视频直链"); });
+}
+function renderVdList(){
+  var box=$("vdList"); box.innerHTML="";
+  if(S.videoName){
+    var d=document.createElement("div"); d.className="item";
+    var nm=document.createElement("div"); nm.className="nm"; nm.textContent="本地视频："+S.videoName;
+    var del=document.createElement("button"); del.className="del"; del.textContent="×";
+    del.onclick=function(){
+      idbDel("video");
+      if(localVideoUrl){ URL.revokeObjectURL(localVideoUrl); localVideoUrl=""; }
+      S.videoName=""; save(); renderVdList();
+    };
+    d.appendChild(nm); d.appendChild(del); box.appendChild(d);
+  }
+  VIDEO_DEMO.forEach(function(v){
+    var d=document.createElement("div"); d.className="item";
+    var nm=document.createElement("div"); nm.className="nm"; nm.textContent=v.name;
+    var st=document.createElement("button"); st.className="btn sm"; st.textContent="设为壁纸";
+    st.onclick=function(){
+      S.wall="video"; S.videoUrl=v.url; S.videoName=v.name; save();
+      syncWallSelect(); setVideoWall(v.url,"已设为动态壁纸");
+    };
+    d.appendChild(nm); d.appendChild(st); box.appendChild(d);
+  });
+}
+
+/* ---------- 小红车：抓工坊预览图 ---------- */
+function parseWeId(input){
+  var s=(input||"").trim();
+  if(!s) return "";
+  var m=s.match(/[?&]id=(\d+)/);
+  if(m) return m[1];
+  if(/^\d{5,}$/.test(s)) return s;
+  var m2=s.match(/(\d{6,})/);
+  return m2 ? m2[1] : "";
+}
+
+var PROVIDERS=[
+  // 1) microlink：直接返回 JSON 里的 og:image，且带 CORS
+  function(u){ return "https://api.microlink.io/?url="+encodeURIComponent(u)+"&meta=true"; },
+  // 2) jina：把页面读成纯文本/HTML
+  function(u){ return "https://r.jina.ai/"+u; },
+  // 3) allorigins：老牌代理，偶尔可用
+  function(u){ return "https://api.allorigins.win/raw?url="+encodeURIComponent(u); }
+];
+
+function withTimeout(promise,ms){
+  return new Promise(function(res,rej){
+    var t=setTimeout(function(){ rej(new Error("timeout")); },ms);
+    promise.then(function(v){ clearTimeout(t); res(v); },
+                 function(e){ clearTimeout(t); rej(e); });
+  });
+}
+
+function fetchPreview(page){
+  var i=0;
+  function next(){
+    if(i>=PROVIDERS.length) return Promise.reject(new Error("all failed"));
+    var p=PROVIDERS[i++](page);
+    return withTimeout(fetch(p,{mode:"cors"}).then(function(r){
+      if(!r.ok) throw new Error("http "+r.status);
+      return r.text();
+    }), 14000).then(function(txt){
+      var fromJson="";
+      try{
+        var j=JSON.parse(txt);
+        if(j && j.data && j.data.image && j.data.image.url) fromJson=j.data.image.url;
+      }catch(e){}
+      var url=fromJson || extractPreview(txt);
+      if(!url) throw new Error("no preview");
+      return url;
+    }).catch(function(){ return next(); });
+  }
+  return next();
+}
+
+// Steam 图床上的图，去掉缩放参数就能拿到原图（通常是 1920×1080 甚至更大）
+var STEAM_HOSTS=/^https:\/\/(images\.steamusercontent\.com|images\.akamai\.steamusercontent\.com|steamuserimages-a\.akamaihd\.net|images\.akamaihd\.net)\//i;
+function upgradePreview(url){
+  if(!url) return url;
+  var q=url.indexOf("?");
+  if(q<0) return url;
+  var path=url.slice(0,q), qs=url.slice(q+1);
+  var keys=qs.split("&").map(function(p){ return p.split("=")[0]; });
+  var onlyResize=keys.every(function(k){
+    return ["imw","imh","ima","impolicy","imcolor","letterbox","impolicy2","allowavif","auto"].indexOf(k)>=0;
+  });
+  if(STEAM_HOSTS.test(path) && onlyResize) return path;
+  // 其它图床：至少把 imw/imh 抬到 1920/1080
+  var u=url;
+  if(/[?&]imw=\d+/.test(u)) u=u.replace(/([?&])imw=\d+/,"$1imw=1920");
+  if(/[?&]imh=\d+/.test(u)) u=u.replace(/([?&])imh=\d+/,"$1imh=1080");
+  return u;
+}
+
+function extractPreview(html){
+  // 1) og:image
+  var og=html.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i);
+  if(og) return og[1].replace(/&amp;/g,"&");
+  // 2) 任意 steam 预览图
+  var steam=html.match(/https:\/\/steamuserimages-a\.akamaihd\.net\/ugc\/[^"'\s)]+/i);
+  if(steam) return steam[0];
+  // 3) 其它大图
+  var any=html.match(/https?:\/\/[^"'\s)]+\.(jpg|jpeg|png|webp)/i);
+  return any ? any[0] : "";
+}
+
+var lastWeId="";
+function grabWe(){
+  var id=parseWeId($("inpWe").value);
+  if(!id){ toast("没识别到作品 ID，检查链接"); return; }
+  var page="https://steamcommunity.com/sharedfiles/filedetails/?id="+id;
+  toast("正在抓取预览图…");
+  lastWeId=id; $("btnOpenWe").classList.remove("hide");
+  fetchPreview(page).then(function(url){
+    var full=upgradePreview(url);
+    addWe(full, "小红车 "+id, full===url ? "" : url);
+    $("inpWe").value="";
+  }).catch(function(){
+    toast("抓取失败，用右键复制预览图地址粘到下面那栏");
+  });
+}
+
+function addWe(url,name,fallback){
+  if(!url) return;
+  S.weList=S.weList||[];
+  S.weList=S.weList.filter(function(x){ return x.url!==url; });
+  S.weList.unshift({url:url, name:name||"小红车壁纸", alt:fallback||""});
+  S.weList=S.weList.slice(0,12);
+  save(); renderWeList();
+  setWallpaper(url,"已加入收藏并设为壁纸", fallback?[fallback]:[]);
+}
+
+function thumbOf(u){
+  if(STEAM_HOSTS.test(u) && u.indexOf("?")<0){
+    return u+"?imw=240&imh=150&ima=fit&impolicy=Letterbox&imcolor=%23000000&letterbox=true";
+  }
+  return u;
+}
+
+function renderWeList(){
+  var box=$("weList"); box.innerHTML="";
+  (S.weList||[]).forEach(function(it,idx){
+    var d=document.createElement("div"); d.className="item";
+    var im=document.createElement("img"); im.className="thumb"; im.src=thumbOf(it.url); im.alt="";
+    var nm=document.createElement("div"); nm.className="nm"; nm.textContent=it.name;
+    var st=document.createElement("button"); st.className="btn sm"; st.textContent="设为壁纸";
+    st.onclick=function(){ setWallpaper(it.url,"", it.alt?[it.alt]:[]); };
+    var del=document.createElement("button"); del.className="del"; del.textContent="×";
+    del.onclick=function(){ S.weList.splice(idx,1); save(); renderWeList(); };
+    d.appendChild(im); d.appendChild(nm); d.appendChild(st); d.appendChild(del);
+    box.appendChild(d);
+  });
+}
+
+/* ---------- 面板 ---------- */
+function openPanel(open){
+  $("panel").classList.toggle("show",open);
+  $("scrim").classList.toggle("show",open);
+  if(open){ renderEngineSelect(); syncWallSelect(); renderWeList(); renderLinkList(); syncAll(); }
+}
+function syncAll(){
+  $("tgRotate").classList.toggle("on", !!S.rotate);
+  $("tgAuto").classList.toggle("on", !!S.auto);
+  $("tgMotion").classList.toggle("on", !!S.motion);
+  $("tgLinks").classList.toggle("on", !!S.links);
+  $("tgClock").classList.toggle("on", !!S.clock);
+  $("tgLight").classList.toggle("on", !!S.light);
+  $("clock").classList.toggle("hide", !S.clock);
+  $("rgDim").value=S.dim; $("vDim").textContent=S.dim+"%";
+  $("rgBlur").value=S.blur; $("vBlur").textContent=S.blur+"px";
+}
+function syncWallSelect(){
+  var sel=$("selWall"); sel.innerHTML="";
+  WALLS.forEach(function(w){
+    var o=document.createElement("option"); o.value=w.id; o.textContent=w.name; sel.appendChild(o);
+  });
+  sel.value=S.wall;
+  var t=""; WALLS.forEach(function(w){ if(w.id===S.wall) t=w.tip; });
+  $("wallTip").textContent=t;
+  $("boxUrl").classList.toggle("hide", S.wall!=="url");
+  $("boxLocal").classList.toggle("hide", S.wall!=="local");
+  $("boxWe").classList.toggle("hide", S.wall!=="we");
+  $("boxVideo").classList.toggle("hide", S.wall!=="video");
+  $("inpUrl").value=S.direct||"";
+  $("inpVideo").value=S.videoUrl||"";
+  renderVdList();
+}
+function renderLinkList(){
+  var box=$("linkList"); box.innerHTML="";
+  (S.quick||[]).forEach(function(l,idx){
+    var d=document.createElement("div"); d.className="item";
+    var dot=document.createElement("div"); dot.className="thumb"; dot.style.display="grid"; dot.style.placeItems="center";
+    dot.style.fontSize="12px"; dot.textContent=(l.name||"?").slice(0,1);
+    var nm=document.createElement("div"); nm.className="nm"; nm.textContent=l.name+" · "+l.url;
+    var del=document.createElement("button"); del.className="del"; del.textContent="×";
+    del.onclick=function(){ S.quick.splice(idx,1); save(); renderLinks(); renderLinkList(); };
+    d.appendChild(dot); d.appendChild(nm); d.appendChild(del);
+    box.appendChild(d);
+  });
+}
+
+/* ---------- 绑定 ---------- */
+$("q").addEventListener("keydown",function(e){
+  if(e.key==="Enter") goSearch();
+  if(e.key==="Escape"){ $("q").value=""; }
+});
+document.addEventListener("keydown",function(e){
+  if(e.key==="/" && document.activeElement!==$("q")){ e.preventDefault(); $("q").focus(); }
+  if(e.key==="Escape") openPanel(false);
+});
+
+$("btnSet").onclick=function(){ openPanel(true); };
+$("btnClose").onclick=function(){ openPanel(false); };
+$("scrim").onclick=function(){ openPanel(false); };
+
+$("btnTheme").onclick=function(){ S.light=!S.light; save(); applyTheme(); syncAll(); };
+
+$("selEngine").onchange=function(e){ S.engine=e.target.value; save(); renderChips(); };
+
+$("btnAddEngine").onclick=function(){
+  var n=$("cusName").value.trim(), u=$("cusUrl").value.trim();
+  if(!n || !u){ toast("名称和地址都要填"); return; }
+  if(u.indexOf("{q}")<0){ toast("地址里要有 {q} 占位符"); return; }
+  S.custom=S.custom||[];
+  S.custom.push({id:"c"+Date.now(), name:n, url:u});
+  save(); renderChips(); renderEngineSelect(); $("selEngine").value=S.custom[S.custom.length-1].id;
+  S.engine=S.custom[S.custom.length-1].id; save();
+  $("cusName").value=""; $("cusUrl").value=""; toast("已添加："+n);
+};
+
+$("selWall").onchange=function(e){
+  S.wall=e.target.value; save(); syncWallSelect();
+  loadWallpaper(true);
+};
+
+$("btnApplyUrl").onclick=function(){
+  var u=$("inpUrl").value.trim();
+  if(!u){ toast("先粘一个图片地址"); return; }
+  S.direct=u; save(); setWallpaper(u,"已应用图片直链");
+};
+$("fileLocal").onchange=function(e){ pickLocal(e.target.files && e.target.files[0]); };
+
+$("btnApplyVideo").onclick=function(){
+  var u=$("inpVideo").value.trim();
+  if(!u){ toast("先粘视频地址"); return; }
+  S.wall="video"; S.videoUrl=u; S.videoName=""; save();
+  syncWallSelect(); setVideoWall(u,"已应用视频壁纸");
+};
+$("fileVideo").onchange=function(e){ pickVideo(e.target.files && e.target.files[0]); };
+
+$("btnWe").onclick=grabWe;
+$("btnOpenWe").onclick=function(){
+  if(lastWeId) window.open("https://steamcommunity.com/sharedfiles/filedetails/?id="+lastWeId,"_blank");
+};
+$("btnPv").onclick=function(){
+  var u=$("inpPv").value.trim();
+  if(!u){ toast("先粘预览图地址"); return; }
+  var full=upgradePreview(u);
+  addWe(full,"小红车壁纸", full===u ? "" : u); $("inpPv").value="";
+};
+
+$("tgRotate").onclick=function(){ S.rotate=!S.rotate; save(); syncAll(); };
+$("tgAuto").onclick=function(){
+  S.auto=!S.auto; save(); syncAll(); applyAuto();
+};
+$("tgLinks").onclick=function(){ S.links=!S.links; save(); syncAll(); renderLinks(); };
+$("tgMotion").onclick=function(){ S.motion=!S.motion; save(); syncAll(); applyMotion(); };
+$("tgClock").onclick=function(){ S.clock=!S.clock; save(); syncAll(); };
+$("tgLight").onclick=function(){ S.light=!S.light; save(); applyTheme(); syncAll(); };
+
+$("rgDim").oninput=function(e){ S.dim=+e.target.value; save(); applyLook(); };
+$("rgBlur").oninput=function(e){ S.blur=+e.target.value; save(); applyLook(); };
+
+$("btnAddLink").onclick=function(){
+  var n=$("lkName").value.trim(), u=$("lkUrl").value.trim();
+  if(!n || !u){ toast("名称和链接都要填"); return; }
+  if(!/^https?:\/\//i.test(u)) u="https://"+u;
+  S.quick.push({name:n,url:u}); save(); renderLinks(); renderLinkList();
+  $("lkName").value=""; $("lkUrl").value=""; toast("已添加："+n);
+};
+
+$("btnReset").onclick=function(){
+  if(!confirm("恢复默认？自定义引擎、收藏、快捷入口都会清空。")) return;
+  try{ localStorage.removeItem(KEY+".local"); }catch(e){}
+  S=JSON.parse(JSON.stringify(DEF)); save();
+  applyTheme(); applyLook(); syncAll(); renderChips(); renderEngineSelect();
+  syncWallSelect(); renderWeList(); renderLinks(); renderLinkList();
+  loadWallpaper(true); toast("已恢复默认");
+};
+
+/* 定时轮播 */
+var autoTimer=null;
+function applyAuto(){
+  if(autoTimer){ clearInterval(autoTimer); autoTimer=null; }
+  if(S.auto){ autoTimer=setInterval(function(){ loadWallpaper(true); },60000); }
+}
+
+/* ---------- 启动 ---------- */
+function boot(){
+  applyTheme(); applyLook(); syncAll();
+  tickClock(); setInterval(tickClock,10000);
+  renderChips(); renderEngineSelect(); renderLinks(); syncWallSelect();
+  // 老收藏里的缩略图地址自动升级成原图
+  var migrated=false;
+  (S.weList||[]).forEach(function(it){
+    if(!it || !it.url) return;
+    var u=upgradePreview(it.url);
+    if(u!==it.url){ it.alt=it.alt||it.url; it.url=u; migrated=true; }
+  });
+  if(migrated) save();
+  if(S.rotate) loadWallpaper(true); else loadWallpaper(false);
+  applyAuto();
+  $("q").focus();
+}
+boot();
+})();
+</script>
+</body>
+</html>
