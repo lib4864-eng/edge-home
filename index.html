@@ -62,10 +62,12 @@ html[data-theme="light"] #dimLayer{background:#fff}
 .clock .t{font-size:22px;font-weight:600;letter-spacing:.5px}
 .clock .d{font-size:13px;color:var(--muted)}
 html[data-theme="light"] .clock{text-shadow:0 1px 10px rgba(255,255,255,.6)}
-.acts{display:flex;gap:8px}
-.icon-btn{width:38px;height:38px;border-radius:12px;border:1px solid var(--field-b);background:var(--field);
-  color:var(--fg);cursor:pointer;display:grid;place-items:center;transition:.18s}
-.icon-btn:hover{transform:translateY(-1px);border-color:var(--fg)}
+.acts{display:flex;gap:2px;padding:3px;border-radius:14px;background:var(--field);border:1px solid var(--field-b);
+  backdrop-filter:none;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+.icon-btn{width:34px;height:34px;border-radius:11px;border:1px solid transparent;background:transparent;color:var(--fg);
+  display:grid;place-items:center;cursor:pointer;transition:background .15s,transform .15s}
+.icon-btn:hover{background:rgba(255,255,255,.16);transform:none;border-color:transparent}
+html[data-theme="light"] .icon-btn:hover{background:rgba(0,0,0,.09)}
 .icon-btn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7}
 
 /* 搜索 */
@@ -121,9 +123,12 @@ html[data-theme="light"] .ctx button:hover{background:rgba(0,0,0,.07)}
 .chip.on{background:var(--chip-on);color:var(--chip-on-fg);border-color:transparent;font-weight:600}
 
 .links{display:flex;gap:14px;margin-top:26px;flex-wrap:wrap;justify-content:center}
-.link{display:flex;flex-direction:column;align-items:center;gap:6px;text-decoration:none;color:var(--fg);width:64px}
-.link .dot{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;font-size:17px;font-weight:700;
-  background:var(--field);border:1px solid var(--field-b)}
+.link{display:flex;flex-direction:column;align-items:center;gap:7px;text-decoration:none;color:var(--fg);width:66px}
+.link .dot{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;overflow:hidden;
+  background:rgba(255,255,255,.9);border:1px solid rgba(255,255,255,.55)}
+.link .dot img{width:28px;height:28px;object-fit:contain;display:block}
+.link .dot .ch{font-size:17px;font-weight:700;color:#171a20}
+html[data-theme="light"] .link .dot{background:#fff;border-color:rgba(0,0,0,.12)}
 .link:hover .dot{border-color:var(--fg)}
 .link span{font-size:11px;color:var(--muted);max-width:68px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
@@ -459,6 +464,13 @@ function iconOf(e){
 }
 function initialOf(e){ return (e.name||"?").slice(0,1).toUpperCase(); }
 
+function siteIconOf(u){
+  var m=(u||"").match(/^https?:\/\/([^\/]+)/i);
+  if(!m) return "";
+  var host=m[1].replace(/^www\./i,"");
+  return "https://icons.duckduckgo.com/ip3/"+host+".ico";
+}
+
 function renderEngineUI(){
   var e=curEngine(), ico=$("engIco"), badge=$("engBadge");
   var src=iconOf(e);
@@ -546,7 +558,13 @@ function renderLinks(){
     var a=document.createElement("a");
     a.className="link"; a.href=l.url; a.title=l.url+"（长按或右键可管理）";
     var d=document.createElement("div");
-    d.className="dot"; d.textContent=(l.name||"?").slice(0,1);
+    d.className="dot";
+    var ch=document.createElement("span"); ch.className="ch"; ch.textContent=(l.name||"?").slice(0,1);
+    var img=document.createElement("img"); img.alt="";
+    img.onload=function(){ ch.style.display="none"; };
+    img.onerror=function(){ if(img.parentNode) img.parentNode.removeChild(img); };
+    img.src=siteIconOf(l.url);
+    d.appendChild(img); d.appendChild(ch);
     var s=document.createElement("span"); s.textContent=l.name;
     a.appendChild(d); a.appendChild(s);
 
