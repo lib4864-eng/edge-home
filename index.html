@@ -170,6 +170,9 @@ input:focus,select:focus,textarea:focus{border-color:var(--fg)}
 .list{display:flex;flex-direction:column;gap:8px;margin-top:10px}
 .item{display:flex;align-items:center;gap:9px;padding:7px 9px;border:1px solid var(--field-b);border-radius:10px;background:var(--field)}
 .item .thumb{width:46px;height:28px;border-radius:6px;object-fit:cover;background:#222;flex:0 0 auto}
+.lk-prev{width:30px;height:30px;border-radius:9px;background:rgba(255,255,255,.9);flex:0 0 auto;place-items:center}
+.lk-prev .ch{color:#171a20;font-weight:700}
+.item .thumb .ch{color:#f4f6fb}
 .item .nm{flex:1;min-width:0;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
 .item .del{border:0;background:transparent;color:var(--muted);cursor:pointer;font-size:16px;line-height:1}
 .item .del:hover{color:#ff6b6b}
@@ -317,7 +320,8 @@ input:focus,select:focus,textarea:focus{border-color:var(--fg)}
         <button class="toggle" id="tgLinks"></button>
       </div>
       <div class="row" style="margin-top:10px">
-        <input id="lkName" class="grow" type="text" placeholder="名称，如 淘宝">
+        <div class="thumb lk-prev" id="lkPrev"><span class="ch">?</span></div>
+        <input id="lkName" class="grow" type="text" placeholder="名称（可留空，自动取）">
         <input id="lkUrl" class="grow" type="url" placeholder="https://…">
         <button class="btn sm" id="btnAddLink">添加</button>
       </div>
@@ -464,11 +468,33 @@ function iconOf(e){
 }
 function initialOf(e){ return (e.name||"?").slice(0,1).toUpperCase(); }
 
-function siteIconOf(u){
-  var m=(u||"").match(/^https?:\/\/([^\/]+)/i);
-  if(!m) return "";
-  var host=m[1].replace(/^www\./i,"");
-  return "https://icons.duckduckgo.com/ip3/"+host+".ico";
+function hostOfUrl(u){
+  var s=(u||"").trim();
+  if(!s) return "";
+  if(!/^https?:/i.test(s)) s="https://"+s;
+  var m=s.match(/^https?:\/\/([^\/:\s]+)/i);
+  return m ? m[1].replace(/^www\./i,"").toLowerCase() : "";
+}
+function siteIconSources(u){
+  var h=hostOfUrl(u);
+  if(!h) return [];
+  return [
+    "https://icons.duckduckgo.com/ip3/"+h+".ico",
+    "https://favicon.im/"+h,
+    "https://www.google.com/s2/favicons?domain="+h+"&sz=64"
+  ];
+}
+// 依次尝试多个图标源，全挂了就留首字母
+function attachSiteIcon(img, ch, u){
+  var list=siteIconSources(u), i=0;
+  if(!list.length){ if(img.parentNode) img.parentNode.removeChild(img); return; }
+  img.onload=function(){ if(ch) ch.style.display="none"; };
+  img.onerror=function(){
+    i++;
+    if(i<list.length){ img.src=list[i]; }
+    else if(img.parentNode){ img.parentNode.removeChild(img); }
+  };
+  img.src=list[0];
 }
 
 function renderEngineUI(){
@@ -561,10 +587,8 @@ function renderLinks(){
     d.className="dot";
     var ch=document.createElement("span"); ch.className="ch"; ch.textContent=(l.name||"?").slice(0,1);
     var img=document.createElement("img"); img.alt="";
-    img.onload=function(){ ch.style.display="none"; };
-    img.onerror=function(){ if(img.parentNode) img.parentNode.removeChild(img); };
-    img.src=siteIconOf(l.url);
     d.appendChild(img); d.appendChild(ch);
+    attachSiteIcon(img, ch, l.url);
     var s=document.createElement("span"); s.textContent=l.name;
     a.appendChild(d); a.appendChild(s);
 
@@ -1023,8 +1047,14 @@ function renderLinkList(){
   var box=$("linkList"); box.innerHTML="";
   (S.quick||[]).forEach(function(l,idx){
     var d=document.createElement("div"); d.className="item";
-    var dot=document.createElement("div"); dot.className="thumb"; dot.style.display="grid"; dot.style.placeItems="center";
-    dot.style.fontSize="12px"; dot.textContent=(l.name||"?").slice(0,1);
+    var dot=document.createElement("div"); dot.className="thumb";
+    dot.style.display="grid"; dot.style.placeItems="center"; dot.style.overflow="hidden";
+    var ch=document.createElement("span"); ch.className="ch"; ch.textContent=(l.name||"?").slice(0,1);
+    ch.style.fontSize="12px";
+    var img=document.createElement("img"); img.alt="";
+    img.style.width="16px"; img.style.height="16px"; img.style.objectFit="contain";
+    dot.appendChild(img); dot.appendChild(ch);
+    attachSiteIcon(img, ch, l.url);
     var nm=document.createElement("div"); nm.className="nm"; nm.textContent=l.name+" · "+l.url;
     var del=document.createElement("button"); del.className="del"; del.textContent="×";
     del.onclick=function(){ S.quick.splice(idx,1); save(); renderLinks(); renderLinkList(); };
@@ -1126,12 +1156,30 @@ $("tgLight").onclick=function(){ S.light=!S.light; save(); applyTheme(); syncAll
 $("rgDim").oninput=function(e){ S.dim=+e.target.value; save(); applyLook(); };
 $("rgBlur").oninput=function(e){ S.blur=+e.target.value; save(); applyLook(); };
 
+/* 添加常用站点：实时预览图标 + 名称留空时自动取域名 */
+function refreshLkPrev(){
+  var box=$("lkPrev"), u=$("lkUrl").value.trim();
+  box.innerHTML="";
+  var ch=document.createElement("span"); ch.className="ch"; ch.textContent=(u?hostOfUrl(/^https?:\/\//i.test(u)?u:"https://"+u).split(".")[0]:"?").slice(0,1).toUpperCase();
+  ch.style.fontSize="12px";
+  var img=document.createElement("img"); img.alt="";
+  img.style.width="16px"; img.style.height="16px"; img.style.objectFit="contain";
+  box.appendChild(img); box.appendChild(ch);
+  attachSiteIcon(img, ch, u);
+}
+$("lkUrl").addEventListener("input",refreshLkPrev);
+
 $("btnAddLink").onclick=function(){
   var n=$("lkName").value.trim(), u=$("lkUrl").value.trim();
-  if(!n || !u){ toast("名称和链接都要填"); return; }
+  if(!u){ toast("至少要填网址"); return; }
   if(!/^https?:\/\//i.test(u)) u="https://"+u;
+  if(!n){
+    var h=hostOfUrl(u);
+    n = h ? h.split(".")[0] : "站点";
+    if(n==="www") n="站点";
+  }
   S.quick.push({name:n,url:u}); save(); renderLinks(); renderLinkList();
-  $("lkName").value=""; $("lkUrl").value=""; toast("已添加："+n);
+  $("lkName").value=""; $("lkUrl").value=""; refreshLkPrev(); toast("已添加："+n);
 };
 
 $("btnReset").onclick=function(){
