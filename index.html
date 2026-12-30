@@ -416,7 +416,8 @@ var DEF={
 // 可直接用的免费动态示例（已实测可访问）
 var VIDEO_DEMO=[
   {name:"示例 1 · Pexels 1920×1080", url:"https://videos.pexels.com/video-files/4173415/4173415-hd_1920_1080_30fps.mp4"},
-  {name:"示例 2 · Pixabay 动态", url:"https://cdn.pixabay.com/video/2020/05/25/40130-424930032_large.mp4"}
+  {name:"示例 2 · Pixabay 动态", url:"https://cdn.pixabay.com/video/2020/05/25/40130-424930032_large.mp4"},
+  {name:"示例 3 · 小红车导出（GitHub 托管）", url:"https://lib4864-eng.github.io/edge-home/wallpapers/cat-rain.mp4"}
 ];
 
 function load(){
@@ -497,17 +498,26 @@ function siteIconSources(u){
     "https://www.google.com/s2/favicons?domain="+h+"&sz=64"
   ];
 }
-// 依次尝试多个图标源，全挂了就留首字母
+// 依次尝试多个图标源；加载前先把文字藏起来（否则会先闪一下字母再变图标）
+var ICON_CACHE={};
 function attachSiteIcon(img, ch, u){
-  var list=siteIconSources(u), i=0;
-  if(!list.length){ if(img.parentNode) img.parentNode.removeChild(img); return; }
-  img.onload=function(){ if(ch) ch.style.display="none"; };
+  var list=siteIconSources(u), i=0, h=hostOfUrl(u);
+  var cached=h && ICON_CACHE[h];
+  if(ch) ch.style.display="none";
+  if(img){ img.style.opacity="0"; img.style.transition="opacity .16s"; }
+  if(!h || !list.length){
+    if(img && img.parentNode) img.parentNode.removeChild(img);
+    if(ch) ch.style.display="";
+    return;
+  }
+  img.onload=function(){ img.style.opacity="1"; if(ch) ch.style.display="none"; ICON_CACHE[h]=img.src; };
   img.onerror=function(){
     i++;
-    if(i<list.length){ img.src=list[i]; }
-    else if(img.parentNode){ img.parentNode.removeChild(img); }
+    if(i<list.length && !cached){ img.src=list[i]; return; }
+    if(img.parentNode) img.parentNode.removeChild(img);
+    if(ch) ch.style.display="";
   };
-  img.src=list[0];
+  img.src = cached || list[0];
 }
 
 function renderEngineUI(){
@@ -515,6 +525,8 @@ function renderEngineUI(){
   var src=iconOf(e);
   if(src){
     badge.classList.add("hide"); ico.classList.remove("hide");
+    ico.style.opacity="0"; ico.style.transition="opacity .16s";
+    ico.onload=function(){ ico.style.opacity="1"; };
     ico.onerror=function(){ ico.classList.add("hide"); badge.classList.remove("hide"); badge.textContent=initialOf(e); };
     ico.src=src;
   }else{
