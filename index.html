@@ -336,10 +336,23 @@ input:focus,select:focus,textarea:focus{border-color:var(--fg)}
     </div>
 
     <div class="sec">
+      <label>配置同步（换浏览器用）</label>
+      <div class="tip">把当前设置打成一个配置码，在新浏览器粘贴一次即可完整还原（壁纸除外：本地图片/本地视频不会跟着走）。</div>
+      <div class="row" style="margin-top:8px">
+        <button class="btn sm" id="btnExportCfg">复制配置码</button>
+        <button class="btn sm" id="btnCopyLink">复制配置链接</button>
+      </div>
+      <textarea id="cfgText" class="grow" rows="3" placeholder="把配置码或配置链接粘到这里" style="margin-top:8px;width:100%;min-height:64px;resize:vertical"></textarea>
+      <div class="row" style="margin-top:8px">
+        <button class="btn sm" id="btnImportCfg">导入并应用</button>
+      </div>
+    </div>
+
+    <div class="sec">
       <div class="row">
         <button class="btn" id="btnReset">恢复默认</button>
       </div>
-      <div class="tip">设置只保存在本机浏览器，换电脑不跟随。</div>
+      <div class="tip">设置只保存在本机浏览器；换电脑时用上面的配置码带走。</div>
     </div>
   </div>
 </div>
@@ -1063,6 +1076,64 @@ function renderLinkList(){
   });
 }
 
+/* ---------- 配置码（跨浏览器带走设置） ---------- */
+var CFG_KEYS=["engine","custom","wall","direct","videoUrl","videoName","dim","blur","rotate","auto","motion","links","clock","light","weList","quick"];
+
+function cfgData(){
+  var o={v:1};
+  CFG_KEYS.forEach(function(k){ if(S[k]!==undefined) o[k]=S[k]; });
+  return o;
+}
+function encCfg(){
+  var json=JSON.stringify(cfgData());
+  var b64=btoa(unescape(encodeURIComponent(json)));
+  return "EH1-"+b64.replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+function decCfg(str){
+  var s=(str||"").trim();
+  var m=s.match(/[#?&]cfg=([^&]+)/);
+  if(m) s=decodeURIComponent(m[1]);
+  s=s.replace(/^EH1-/,"").replace(/[\s\r\n]+/g,"");
+  s=s.replace(/-/g,"+").replace(/_/g,"/");
+  while(s.length%4) s+="=";
+  var json=decodeURIComponent(escape(atob(s)));
+  return JSON.parse(json);
+}
+function applyCfg(o){
+  if(!o || typeof o!=="object") throw new Error("bad");
+  CFG_KEYS.forEach(function(k){ if(o[k]!==undefined) S[k]=o[k]; });
+  // 本地壁纸、本地视频绑定的是本机文件，换了浏览器自然没有，退回随机图
+  if(S.wall==="local" && !localStorage.getItem(KEY+".local")) S.wall="picsum";
+  save();
+  applyTheme(); applyLook(); applyMotion(); applyAuto();
+  renderEngineUI(); renderEngineSelect(); syncWallSelect(); syncAll();
+  renderWeList(); renderLinks(); renderLinkList();
+  loadWallpaper(true);
+}
+function copyText(t, okMsg){
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(t).then(function(){ toast(okMsg); }, function(){ $("cfgText").value=t; toast(okMsg+"（已填在输入框，手动复制）"); });
+  }else{
+    $("cfgText").value=t; toast(okMsg+"（已填在输入框，手动复制）");
+  }
+}
+
+$("btnExportCfg").onclick=function(){ copyText(encCfg(), "配置码已复制"); };
+$("btnCopyLink").onclick=function(){
+  var base=location.origin+location.pathname;
+  copyText(base+"#cfg="+encCfg(), "配置链接已复制");
+};
+$("btnImportCfg").onclick=function(){
+  var t=$("cfgText").value.trim();
+  if(!t){ toast("先把配置码粘进来"); return; }
+  var o;
+  try{ o=decCfg(t); }catch(e){ toast("配置码不完整或已损坏"); return; }
+  applyCfg(o);
+  $("cfgText").value="";
+  openPanel(false);
+  toast("配置已导入并应用");
+};
+
 /* ---------- 绑定 ---------- */
 $("btnEng").onclick=function(e){ e.stopPropagation(); toggleEngMenu(); };
 $("btnEng").onkeydown=function(e){
@@ -1233,6 +1304,14 @@ function boot(){
   if(S.rotate) loadWallpaper(true); else loadWallpaper(false);
   applyAuto();
   $("q").focus();
+  // 链接里带 #cfg=… 时，问一句要不要套用
+  var m=location.hash.match(/[#&]cfg=([^&]+)/);
+  if(m){
+    var ok=false;
+    try{ var o=decCfg(decodeURIComponent(m[1])); ok=confirm("检测到一份配置，要导入并应用吗？"); if(ok) applyCfg(o); }catch(e){}
+    if(ok) toast("配置已导入");
+    history.replaceState(null,"",location.pathname);
+  }
 }
 boot();
 })();
