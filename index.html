@@ -1030,7 +1030,12 @@ document.addEventListener("click",function(e){
   if(e.target.closest && (e.target.closest("#engMenu") || e.target.closest("#btnEng"))) return;
   toggleEngMenu(false);
 });
-document.addEventListener("scroll",function(){ toggleEngMenu(false); },true);
+document.addEventListener("scroll",function(e){
+  // 下拉列表内部的滚轮/滚动条不算“离开”，否则一滚就消失
+  var t=e.target;
+  if(t && t.closest && t.closest("#engMenu")) return;
+  toggleEngMenu(false);
+},true);
 
 $("q").addEventListener("keydown",function(e){
   if(e.key==="Enter") goSearch();
